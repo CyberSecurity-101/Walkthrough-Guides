@@ -1,0 +1,2847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OverTheWire: Bandit — Complete Walkthrough</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Exo+2:ital,wght@0,300;0,400;0,600;1,300&display=swap');
+
+  :root {
+    --bg-base:       #050810;
+    --bg-panel:      #080d1a;
+    --bg-card:       #0b1120;
+    --bg-code:       #060b14;
+    --border:        #1a2a4a;
+    --border-glow:   #0ff;
+    --cyan:          #00f5ff;
+    --cyan-dim:      #00b8bf;
+    --cyan-faint:    #003d40;
+    --magenta:       #ff2d78;
+    --magenta-dim:   #c0215a;
+    --yellow:        #ffe600;
+    --yellow-dim:    #b8a800;
+    --green:         #39ff14;
+    --green-dim:     #27b30e;
+    --text-primary:  #c8d8f0;
+    --text-secondary:#7a95b8;
+    --text-muted:    #3d5070;
+    --font-mono:     'Share Tech Mono', monospace;
+    --font-display:  'Orbitron', sans-serif;
+    --font-body:     'Exo 2', sans-serif;
+    --sidebar-w:     280px;
+    --glow-cyan:     0 0 8px #00f5ff66, 0 0 20px #00f5ff22;
+    --glow-mag:      0 0 8px #ff2d7866, 0 0 20px #ff2d7822;
+    --glow-green:    0 0 8px #39ff1466, 0 0 20px #39ff1422;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-weight: 300;
+    line-height: 1.7;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ─── SCANLINE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ─── GRID BG ─── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── SIDEBAR ─── */
+  #sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: var(--sidebar-w);
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #sidebar::-webkit-scrollbar { width: 4px; }
+  #sidebar::-webkit-scrollbar-track { background: var(--bg-base); }
+  #sidebar::-webkit-scrollbar-thumb { background: var(--cyan-faint); border-radius: 2px; }
+
+  .sidebar-header {
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .sidebar-logo {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+
+  .sidebar-logo span {
+    display: block;
+    color: var(--magenta);
+    text-shadow: var(--glow-mag);
+    font-size: 9px;
+    letter-spacing: 4px;
+    margin-top: 4px;
+  }
+
+  /* Progress bar in sidebar */
+  .progress-section {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .progress-label {
+    font-family: var(--font-display);
+    font-size: 8px;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-label span { color: var(--green); text-shadow: var(--glow-green); }
+
+  .progress-bar-wrap {
+    height: 4px;
+    background: var(--bg-card);
+    border-radius: 2px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    box-shadow: 0 0 8px var(--cyan);
+    width: 0%;
+  }
+
+  /* Sidebar nav */
+  .sidebar-nav { padding: 10px 0; flex: 1; }
+
+  .nav-section-label {
+    font-family: var(--font-display);
+    font-size: 7px;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    padding: 12px 20px 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 20px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: all 0.2s;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+  }
+
+  .nav-item:hover {
+    color: var(--cyan);
+    background: rgba(0,245,255,0.04);
+    border-left-color: var(--cyan);
+  }
+
+  .nav-item.active {
+    color: var(--cyan);
+    border-left-color: var(--cyan);
+    background: rgba(0,245,255,0.06);
+  }
+
+  .nav-item.completed {
+    color: var(--green-dim);
+  }
+
+  .nav-item.completed::before {
+    content: '✓';
+    color: var(--green);
+    font-size: 10px;
+    text-shadow: var(--glow-green);
+    flex-shrink: 0;
+    width: 12px;
+  }
+
+  .nav-item:not(.completed)::before {
+    content: '›';
+    color: var(--text-muted);
+    font-size: 12px;
+    flex-shrink: 0;
+    width: 12px;
+  }
+
+  /* ─── MAIN CONTENT ─── */
+  #main {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 64px 60px 48px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #050810 0%, #08101f 50%, #050810 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: 'BANDIT';
+    position: absolute;
+    right: -20px; top: -30px;
+    font-family: var(--font-display);
+    font-size: 180px;
+    font-weight: 900;
+    color: rgba(0,245,255,0.025);
+    pointer-events: none;
+    letter-spacing: -10px;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--font-display);
+    font-size: 10px;
+    letter-spacing: 5px;
+    color: var(--magenta);
+    text-shadow: var(--glow-mag);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(24px, 3vw, 42px);
+    font-weight: 900;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+    line-height: 1.1;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+
+  .hero-title em {
+    font-style: normal;
+    color: var(--text-primary);
+    text-shadow: none;
+  }
+
+  .hero-sub {
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-style: italic;
+    margin-bottom: 28px;
+    font-weight: 300;
+  }
+
+  .hero-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border: 1px solid;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+
+  .tag-cyan  { color: var(--cyan);    border-color: var(--cyan-faint);    background: rgba(0,245,255,0.05); }
+  .tag-mag   { color: var(--magenta); border-color: rgba(255,45,120,0.3); background: rgba(255,45,120,0.05);}
+  .tag-green { color: var(--green);   border-color: rgba(57,255,20,0.3);  background: rgba(57,255,20,0.05); }
+  .tag-yellow{ color: var(--yellow);  border-color: rgba(255,230,0,0.3);  background: rgba(255,230,0,0.05); }
+
+  /* Warning banner */
+  .warning-banner {
+    margin: 32px 60px 0;
+    border: 1px solid rgba(255,230,0,0.3);
+    background: rgba(255,230,0,0.04);
+    border-radius: 4px;
+    padding: 14px 18px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .warning-banner .icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .warning-banner strong { color: var(--yellow); }
+
+  /* ─── CONTENT AREA ─── */
+  .content-area {
+    padding: 40px 60px 80px;
+    max-width: 900px;
+  }
+
+  /* Section blocks (overview, prereqs, etc.) */
+  .section-block {
+    margin-bottom: 48px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-title::before {
+    content: '//';
+    color: var(--magenta);
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+
+  p {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-bottom: 14px;
+    line-height: 1.8;
+  }
+
+  p strong { color: var(--text-primary); font-weight: 600; }
+  p em { color: var(--cyan-dim); font-style: italic; }
+
+  a { color: var(--cyan); text-decoration: none; border-bottom: 1px solid var(--cyan-faint); transition: border-color 0.2s; }
+  a:hover { border-color: var(--cyan); }
+
+  ul, ol {
+    padding-left: 20px;
+    margin-bottom: 14px;
+  }
+
+  li {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-bottom: 6px;
+    line-height: 1.7;
+  }
+
+  li strong { color: var(--text-primary); }
+  li code { font-family: var(--font-mono); font-size: 12px; color: var(--cyan); background: rgba(0,245,255,0.08); padding: 1px 5px; border-radius: 2px; }
+
+  /* Info table (prereqs) */
+  .info-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+
+  .info-table th {
+    text-align: left;
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-card);
+  }
+
+  .info-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    background: var(--bg-panel);
+  }
+
+  .info-table td:first-child { color: var(--cyan-dim); }
+
+  .info-table td code {
+    color: var(--yellow);
+    font-family: var(--font-mono);
+  }
+
+  /* Flag table (find command) */
+  .flag-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+
+  .flag-table th {
+    text-align: left;
+    color: var(--text-muted);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .flag-table td {
+    padding: 9px 14px;
+    border-bottom: 1px solid rgba(26,42,74,0.5);
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+
+  .flag-table tr:nth-child(even) td { background: rgba(8,13,26,0.6); }
+
+  .flag-table td:first-child {
+    font-family: var(--font-mono);
+    color: var(--green);
+    font-size: 12px;
+  }
+
+  /* ─── LEVEL CARDS ─── */
+  .level-card {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-card);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .level-card.completed {
+    border-color: rgba(57,255,20,0.25);
+    background: linear-gradient(135deg, #080f0d, #0b1120);
+  }
+
+  .level-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    transition: background 0.2s;
+  }
+
+  .level-card-header:hover { background: rgba(0,245,255,0.04); }
+
+  .level-card.collapsed .level-card-header {
+    border-bottom-color: transparent;
+  }
+
+  .level-badge {
+    font-family: var(--font-display);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--bg-base);
+    background: var(--cyan);
+    padding: 4px 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+  }
+
+  .level-card.completed .level-badge {
+    background: var(--green);
+  }
+
+  .level-title-text {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 1px;
+    flex: 1;
+  }
+
+  .level-card.completed .level-title-text { color: var(--green-dim); }
+
+  .level-header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+
+  .complete-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 5px 12px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .complete-btn:hover {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(57,255,20,0.06);
+  }
+
+  .level-card.completed .complete-btn {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(57,255,20,0.08);
+    text-shadow: var(--glow-green);
+  }
+
+  .chevron {
+    color: var(--text-muted);
+    font-size: 14px;
+    transition: transform 0.25s;
+  }
+
+  .level-card.collapsed .chevron { transform: rotate(-90deg); }
+
+  .level-card-body {
+    padding: 24px 24px 28px;
+    overflow: hidden;
+    transition: max-height 0.35s ease, opacity 0.25s ease;
+    max-height: 4000px;
+    opacity: 1;
+  }
+
+  .level-card.collapsed .level-card-body {
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  /* Sub-sections inside level cards */
+  .sub-section {
+    margin-bottom: 20px;
+  }
+
+  .sub-label {
+    font-family: var(--font-display);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sub-label.objective   { color: var(--magenta); }
+  .sub-label.concept     { color: var(--yellow); }
+  .sub-label.connection  { color: var(--cyan-dim); }
+  .sub-label.commands    { color: var(--green); }
+  .sub-label.output      { color: var(--text-muted); }
+
+  .sub-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .objective-text {
+    font-size: 14px;
+    color: var(--text-primary);
+    font-weight: 400;
+    line-height: 1.7;
+    margin-bottom: 0;
+  }
+
+  .concept-box {
+    background: rgba(255,230,0,0.03);
+    border: 1px solid rgba(255,230,0,0.12);
+    border-left: 3px solid var(--yellow-dim);
+    border-radius: 0 4px 4px 0;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+  }
+
+  .concept-box strong { color: var(--yellow); }
+  .concept-box code {
+    font-family: var(--font-mono);
+    color: var(--cyan);
+    background: rgba(0,245,255,0.08);
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-size: 12px;
+  }
+
+  .concept-box ul { margin: 8px 0 0; padding-left: 18px; }
+  .concept-box li { font-size: 13px; margin-bottom: 4px; }
+  .concept-box li code { font-size: 11px; }
+
+  /* ─── CODE BLOCKS ─── */
+  .code-wrap {
+    position: relative;
+    margin-bottom: 12px;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #06090f;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+    padding: 6px 14px;
+  }
+
+  .code-lang {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .copy-btn {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover {
+    color: var(--cyan);
+    border-color: var(--cyan-faint);
+    background: rgba(0,245,255,0.06);
+  }
+
+  .copy-btn.copied {
+    color: var(--green);
+    border-color: rgba(57,255,20,0.3);
+    background: rgba(57,255,20,0.06);
+  }
+
+  pre {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 0 0 4px 4px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--green);
+  }
+
+  pre.no-header {
+    border-radius: 4px;
+  }
+
+  pre::-webkit-scrollbar { height: 4px; }
+  pre::-webkit-scrollbar-track { background: var(--bg-base); }
+  pre::-webkit-scrollbar-thumb { background: var(--cyan-faint); }
+
+  /* Syntax tokens */
+  .t-cmd   { color: #5dade2; }
+  .t-flag  { color: var(--magenta); }
+  .t-path  { color: var(--yellow); }
+  .t-str   { color: var(--green); }
+  .t-cmt   { color: var(--text-muted); font-style: italic; }
+  .t-out   { color: #aaa; }
+  .t-pass  { color: var(--cyan); text-shadow: var(--glow-cyan); font-weight: bold; }
+  .t-kw    { color: #c678dd; }
+
+  /* Output blocks */
+  .output-block {
+    background: #040608;
+    border: 1px solid rgba(0,245,255,0.1);
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--cyan-dim);
+    line-height: 1.7;
+  }
+
+  .output-block .pass {
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+    font-weight: bold;
+  }
+
+  /* Tip callout */
+  .tip-box {
+    background: rgba(0,245,255,0.04);
+    border: 1px solid var(--cyan-faint);
+    border-left: 3px solid var(--cyan);
+    border-radius: 0 4px 4px 0;
+    padding: 11px 15px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    line-height: 1.7;
+  }
+
+  .tip-box strong { color: var(--cyan); }
+  .tip-box code { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); background: rgba(0,245,255,0.1); padding: 1px 5px; border-radius: 2px; }
+
+  /* Inline code in prose */
+  p code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cyan);
+    background: rgba(0,245,255,0.08);
+    padding: 2px 6px;
+    border-radius: 2px;
+    border: 1px solid rgba(0,245,255,0.15);
+  }
+
+  /* ─── PITFALLS SECTION ─── */
+  .pitfall-grid {
+    display: grid;
+    gap: 12px;
+  }
+
+  .pitfall-card {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg-panel);
+    overflow: hidden;
+  }
+
+  .pitfall-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: rgba(255,45,120,0.05);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .pitfall-num {
+    font-family: var(--font-display);
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--magenta);
+    background: rgba(255,45,120,0.1);
+    border: 1px solid rgba(255,45,120,0.3);
+    padding: 3px 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    letter-spacing: 1px;
+  }
+
+  .pitfall-title {
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .pitfall-body {
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.75;
+  }
+
+  .pitfall-body strong { color: var(--magenta); }
+  .pitfall-body code { font-family: var(--font-mono); font-size: 11px; color: var(--cyan); background: rgba(0,245,255,0.08); padding: 1px 5px; border-radius: 2px; }
+
+  /* ─── NEXT STEPS TABLE ─── */
+  .next-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .next-table th {
+    font-family: var(--font-display);
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 10px 14px;
+    text-align: left;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .next-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    vertical-align: top;
+  }
+
+  .next-table tr:last-child td { border-bottom: none; }
+  .next-table td:first-child { font-family: var(--font-mono); color: var(--cyan); font-size: 12px; white-space: nowrap; }
+  .next-table .diff-beg   { color: var(--green);   font-size: 11px; }
+  .next-table .diff-int   { color: var(--yellow);  font-size: 11px; }
+  .next-table .diff-adv   { color: var(--magenta); font-size: 11px; }
+
+  /* ─── FOOTER ─── */
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    max-width: 900px;
+  }
+
+  .site-footer span { color: var(--cyan-dim); }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 900px) {
+    #sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+    #sidebar.open { transform: translateX(0); }
+    #main { margin-left: 0; }
+    .hero, .content-area, .warning-banner, .site-footer { padding-left: 24px; padding-right: 24px; }
+    .warning-banner { margin: 24px 24px 0; }
+  }
+
+  /* Collapse-all button */
+  .controls-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 7px 16px;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    background: var(--bg-panel);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .ctrl-btn:hover {
+    border-color: var(--cyan-faint);
+    color: var(--cyan);
+    background: rgba(0,245,255,0.05);
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════ SIDEBAR ════════════════════════ -->
+<nav id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">
+      OverTheWire
+      <span>Bandit // Walkthrough</span>
+    </div>
+  </div>
+
+  <div class="progress-section">
+    <div class="progress-label">
+      Progress <span id="progress-count">0 / 35</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-bar"></div>
+    </div>
+  </div>
+
+  <div class="sidebar-nav" id="sidebar-nav">
+    <div class="nav-section-label">Introduction</div>
+    <a class="nav-item" href="#overview">Overview</a>
+    <a class="nav-item" href="#prereqs">Prerequisites</a>
+
+    <div class="nav-section-label">Levels</div>
+    <a class="nav-item" href="#level-0"   data-level="0">Level 0 — SSH Login</a>
+    <a class="nav-item" href="#level-0-1" data-level="1">Level 0→1 — Reading a File</a>
+    <a class="nav-item" href="#level-1-2" data-level="2">Level 1→2 — Dash Files</a>
+    <a class="nav-item" href="#level-2-3" data-level="3">Level 2→3 — Spaces</a>
+    <a class="nav-item" href="#level-3-4" data-level="4">Level 3→4 — Hidden Files</a>
+    <a class="nav-item" href="#level-4-5" data-level="5">Level 4→5 — file Command</a>
+    <a class="nav-item" href="#level-5-6" data-level="6">Level 5→6 — find</a>
+    <a class="nav-item" href="#level-6-7" data-level="7">Level 6→7 — find (Server)</a>
+    <a class="nav-item" href="#level-7-8" data-level="8">Level 7→8 — grep</a>
+    <a class="nav-item" href="#level-8-9" data-level="9">Level 8→9 — sort &amp; uniq</a>
+    <a class="nav-item" href="#level-9-10" data-level="10">Level 9→10 — strings</a>
+    <a class="nav-item" href="#level-10-11" data-level="11">Level 10→11 — Base64</a>
+    <a class="nav-item" href="#level-11-12" data-level="12">Level 11→12 — ROT13</a>
+    <a class="nav-item" href="#level-12-13" data-level="13">Level 12→13 — Hexdumps</a>
+    <a class="nav-item" href="#level-13-14" data-level="14">Level 13→14 — SSH Key</a>
+    <a class="nav-item" href="#level-14-15" data-level="15">Level 14→15 — Netcat</a>
+    <a class="nav-item" href="#level-15-16" data-level="16">Level 15→16 — SSL/TLS</a>
+    <a class="nav-item" href="#level-16-17" data-level="17">Level 16→17 — Nmap</a>
+    <a class="nav-item" href="#level-17-18" data-level="18">Level 17→18 — diff</a>
+    <a class="nav-item" href="#level-18-19" data-level="19">Level 18→19 — Remote CMD</a>
+    <a class="nav-item" href="#level-19-20" data-level="20">Level 19→20 — SUID</a>
+    <a class="nav-item" href="#level-20-21" data-level="21">Level 20→21 — Setuid+nc</a>
+    <a class="nav-item" href="#level-21-22" data-level="22">Level 21→22 — Cron</a>
+    <a class="nav-item" href="#level-22-23" data-level="23">Level 22→23 — Cron+md5</a>
+    <a class="nav-item" href="#level-23-24" data-level="24">Level 23→24 — Bash Script</a>
+    <a class="nav-item" href="#level-24-25" data-level="25">Level 24→25 — Brute Force</a>
+    <a class="nav-item" href="#level-25-26" data-level="26">Level 25→26 — more escape</a>
+    <a class="nav-item" href="#level-26-27" data-level="27">Level 26→27 — SUID Shell</a>
+    <a class="nav-item" href="#level-27-28" data-level="28">Level 27→28 — git clone</a>
+    <a class="nav-item" href="#level-28-29" data-level="29">Level 28→29 — git log</a>
+    <a class="nav-item" href="#level-29-30" data-level="30">Level 29→30 — git branch</a>
+    <a class="nav-item" href="#level-30-31" data-level="31">Level 30→31 — git tag</a>
+    <a class="nav-item" href="#level-31-32" data-level="32">Level 31→32 — git push</a>
+    <a class="nav-item" href="#level-32-33" data-level="33">Level 32→33 — Shell Escape</a>
+    <a class="nav-item" href="#level-33"    data-level="34">Level 33 — You Win!</a>
+
+    <div class="nav-section-label">Reference</div>
+    <a class="nav-item" href="#pitfalls">Pitfalls &amp; Troubleshoot</a>
+    <a class="nav-item" href="#nextsteps">Next Steps</a>
+  </div>
+</nav>
+
+<!-- ════════════════════════ MAIN ════════════════════════ -->
+<div id="main">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-eyebrow">// OverTheWire Wargame Series</div>
+    <h1 class="hero-title">Bandit — <em>Complete Walkthrough</em></h1>
+    <p class="hero-sub">A Beginner's Field Manual for Linux Command-Line Fundamentals &amp; CTF Thinking</p>
+    <div class="hero-tags">
+      <span class="tag tag-cyan">SSH</span>
+      <span class="tag tag-cyan">Linux CLI</span>
+      <span class="tag tag-mag">CTF</span>
+      <span class="tag tag-mag">Security</span>
+      <span class="tag tag-green">34 Levels</span>
+      <span class="tag tag-yellow">Git</span>
+      <span class="tag tag-yellow">Networking</span>
+    </div>
+  </header>
+
+  <div class="warning-banner">
+    <span class="icon">⚠</span>
+    <div>
+      <strong>Note on Passwords:</strong> OverTheWire rotates Bandit passwords periodically. Passwords shown here are for verification only. If a password fails, re-solve the previous level or check for a rotation. <strong>Focus on methodology, not the answer.</strong>
+    </div>
+  </div>
+
+  <div class="content-area">
+
+    <!-- ── OVERVIEW ── -->
+    <section class="section-block" id="overview">
+      <h2 class="section-title">Overview</h2>
+      <p><strong>OverTheWire: Bandit</strong> is a free online wargame at <a href="https://overthewire.org/wargames/bandit/" target="_blank">overthewire.org</a> designed for absolute beginners in Linux and cybersecurity. Structured as a classic CTF, each level hides a password that unlocks the next, teaching you a new Linux skill along the way.</p>
+      <p>By completing all 34 levels you will gain hands-on experience with:</p>
+      <ul>
+        <li><strong>SSH</strong> — remote login, key-based auth, remote command execution</li>
+        <li><strong>Linux File System</strong> — <code>ls</code>, <code>cd</code>, <code>cat</code>, <code>find</code>, permissions, hidden files</li>
+        <li><strong>Text Processing</strong> — <code>grep</code>, <code>sort</code>, <code>uniq</code>, <code>strings</code>, <code>tr</code>, <code>base64</code></li>
+        <li><strong>Encoding &amp; Compression</strong> — Base64, ROT13, gzip, bzip2, tar, xxd hexdumps</li>
+        <li><strong>Networking</strong> — Netcat, OpenSSL/TLS, port scanning with Nmap</li>
+        <li><strong>Privilege Concepts</strong> — SUID binaries, cron jobs, restricted shell escape</li>
+        <li><strong>Git</strong> — cloning, history, branches, tags, committing, pushing</li>
+      </ul>
+    </section>
+
+    <!-- ── PREREQS ── -->
+    <section class="section-block" id="prereqs">
+      <h2 class="section-title">Prerequisites &amp; Connection Details</h2>
+      <p><strong>Requirements:</strong> An SSH client (built-in on Linux/macOS; use PuTTY or WSL2 on Windows), a terminal, and a notes file to save passwords as you find them.</p>
+      <table class="info-table">
+        <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Host</td><td><code>bandit.labs.overthewire.org</code></td></tr>
+          <tr><td>Port</td><td><code>2220</code></td></tr>
+          <tr><td>Initial Username</td><td><code>bandit0</code></td></tr>
+          <tr><td>Initial Password</td><td><code>bandit0</code></td></tr>
+        </tbody>
+      </table>
+      <div class="tip-box">💡 <strong>Tip:</strong> Always use <code>ssh -p 2220 banditX@bandit.labs.overthewire.org</code> (replacing X with the current level number) to start each new session. Passwords are <em>not</em> saved automatically — keep your own notes file.</div>
+    </section>
+
+    <!-- ── CONTROLS BAR ── -->
+    <div class="controls-bar">
+      <button class="ctrl-btn" onclick="expandAll()">▼ Expand All</button>
+      <button class="ctrl-btn" onclick="collapseAll()">▲ Collapse All</button>
+      <button class="ctrl-btn" onclick="resetProgress()">↺ Reset Progress</button>
+    </div>
+
+    <!-- ════════ LEVELS ════════ -->
+
+    <!-- LEVEL 0 -->
+    <div class="level-card collapsed" id="level-0" data-level-id="0">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">Level 0</span>
+        <span class="level-title-text">Logging In With SSH</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 0)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Connect to the Bandit server for the first time using SSH.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: SSH (Secure Shell)</div>
+          <div class="concept-box">
+            <strong>SSH</strong> is a cryptographic network protocol for securely accessing remote computers. Basic syntax:<br><br>
+            <code>ssh username@hostname -p port</code><br><br>
+            <ul>
+              <li><code>username</code> — the account to log in as</li>
+              <li><code>hostname</code> — the remote machine's address</li>
+              <li><code>-p port</code> — non-default port (SSH default is 22; Bandit uses 2220)</li>
+            </ul>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit0@bandit.labs.overthewire.org <span class="t-flag">-p</span> <span class="t-str">2220</span></pre>
+          </div>
+          <p style="font-size:13px; color: var(--text-muted);">When prompted, type <code>bandit0</code> as the password. You won't see characters as you type — this is normal.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Expected Output</div>
+          <div class="output-block">bandit0@bandit:~$</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 0→1 -->
+    <div class="level-card collapsed" id="level-0-1" data-level-id="1">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">0 → 1</span>
+        <span class="level-title-text">Reading a File — ls &amp; cat</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 1)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Read the <code>readme</code> file in the home directory to retrieve the password for Level 1.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: ls and cat</div>
+          <div class="concept-box">
+            <strong>ls</strong> (list) — displays files and directories in your current location.<br>
+            <strong>cat</strong> (concatenate) — reads a file and prints its contents to the terminal.<br>
+            <strong>Home directory</strong> — where you land after login (<code>/home/username</code>), represented by the <code>~</code> shortcut.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit0@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: bandit0</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">ls</span>
+<span class="t-cmd">cat</span> readme</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Expected Output</div>
+          <div class="output-block"><span class="pass">NH2SXQwcBdpmTEzi3bvBHMM9H66vVXjL</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 1→2 -->
+    <div class="level-card collapsed" id="level-1-2" data-level-id="2">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">1 → 2</span>
+        <span class="level-title-text">Files With Dashes</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 2)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Read a file named <code>-</code> (a single hyphen/dash) in the home directory.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: The Dash Problem</div>
+          <div class="concept-box">
+            <code>cat -</code> doesn't read a file — the shell interprets <code>-</code> as "read from standard input (keyboard)" — a special convention. To force it to be treated as a filename, provide an <strong>explicit path</strong>:<br><br>
+            <code>./</code> means "in the current directory." So <code>cat ./-</code> unambiguously refers to the file named <code>-</code>. Alternatively: <code>cat &lt; -</code> uses input redirection.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit1@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: NH2SXQwcBdpmTEzi3bvBHMM9H66vVXjL</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">ls</span>
+<span class="t-cmd">cat</span> ./<span class="t-flag">-</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Expected Output</div>
+          <div class="output-block"><span class="pass">rRGizSaX8Mk1RTb1CNQoXTcYZWU6lgzi</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 2→3 -->
+    <div class="level-card collapsed" id="level-2-3" data-level-id="3">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">2 → 3</span>
+        <span class="level-title-text">Spaces in Filenames</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 3)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Read a file called <code>spaces in this filename</code>.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Shell Argument Separators</div>
+          <div class="concept-box">
+            The Linux shell uses <strong>spaces as argument separators</strong>. <code>cat spaces in this filename</code> is interpreted as four separate filenames. Fix it three ways:<br><br>
+            <ul>
+              <li><strong>Quotes:</strong> <code>cat 'spaces in this filename'</code></li>
+              <li><strong>Backslash escape:</strong> <code>cat spaces\ in\ this\ filename</code></li>
+              <li><strong>Tab completion:</strong> type <code>cat spa</code> then press Tab — the shell escapes spaces automatically.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit2@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: rRGizSaX8Mk1RTb1CNQoXTcYZWU6lgzi</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">cat</span> <span class="t-str">'spaces in this filename'</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Expected Output</div>
+          <div class="output-block"><span class="pass">aBZ0W5EmUfAf7kHTQeOwd8bauFJ2lAiG</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 3→4 -->
+    <div class="level-card collapsed" id="level-3-4" data-level-id="4">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">3 → 4</span>
+        <span class="level-title-text">Hidden Files</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 4)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Find a hidden file inside the <code>inhere</code> directory.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Hidden Files in Linux</div>
+          <div class="concept-box">
+            Any file whose name begins with a <strong>dot (<code>.</code>)</strong> is hidden from standard <code>ls</code>. Use the <code>-a</code> (all) flag to reveal them:<br><br>
+            <code>ls -a</code> — show all files including hidden<br>
+            <code>ls -la</code> — long format with permissions, owner, size + hidden files<br><br>
+            Hidden files are commonly used for config files (<code>.bashrc</code>, <code>.ssh/</code>) and are a frequent hiding spot in CTFs.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit3@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: aBZ0W5EmUfAf7kHTQeOwd8bauFJ2lAiG</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">cd</span> inhere
+<span class="t-cmd">ls</span> <span class="t-flag">-la</span>
+<span class="t-cmd">cat</span> .hidden</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Expected Output</div>
+          <div class="output-block"><span class="pass">2EW7BBsr6aMMoJ2HjW067dm8EgX26xNe</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 4→5 -->
+    <div class="level-card collapsed" id="level-4-5" data-level-id="5">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">4 → 5</span>
+        <span class="level-title-text">Human-Readable Files — file Command</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 5)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Find the only human-readable file among 10 dash-named files in the <code>inhere</code> directory.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: file Command &amp; Globs</div>
+          <div class="concept-box">
+            <strong>file</strong> inspects a file's contents and reports its type (e.g., "ASCII text", "data", "ELF executable") — regardless of its extension. The wildcard <code>*</code> matches any characters. Since filenames start with <code>-</code>, use <code>./-*</code> to avoid the dash-as-argument problem.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit4@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: 2EW7BBsr6aMMoJ2HjW067dm8EgX26xNe</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">cd</span> inhere
+<span class="t-cmd">file</span> ./<span class="t-flag">-*</span>
+<span class="t-cmt"># -file07 shows as ASCII text — read it:</span>
+<span class="t-cmd">cat</span> ./-file07</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Expected Output (file command)</div>
+          <div class="output-block">./-file00: data
+./-file01: data  ...
+./-file07: <span style="color:var(--green)">ASCII text</span>  ← this one
+./-file08: data ...</div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">lrIWWI6bB37kxfiCQZqUdOIYfr6eEeqR</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 5→6 -->
+    <div class="level-card collapsed" id="level-5-6" data-level-id="6">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">5 → 6</span>
+        <span class="level-title-text">find — by Properties</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 6)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Find the password file in <code>inhere</code>: human-readable, exactly 1033 bytes, not executable.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: find Command</div>
+          <div class="concept-box">
+            <strong>find</strong> is one of Linux's most powerful commands. It searches recursively with multiple criteria:
+            <table class="flag-table" style="margin-top:10px">
+              <tr><th>Flag</th><th>Meaning</th></tr>
+              <tr><td>-type f</td><td>Regular files only</td></tr>
+              <tr><td>-size 1033c</td><td>Exactly 1033 bytes (c = bytes)</td></tr>
+              <tr><td>! -executable</td><td>NOT executable (! = logical NOT)</td></tr>
+              <tr><td>-readable</td><td>Human-readable</td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit5@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: lrIWWI6bB37kxfiCQZqUdOIYfr6eEeqR</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">cd</span> inhere
+<span class="t-cmd">find</span> . <span class="t-flag">-type</span> f <span class="t-flag">-size</span> 1033c <span class="t-flag">!</span> <span class="t-flag">-executable</span>
+<span class="t-cmd">cat</span> ./maybehere07/.file2</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">P4L4vucdmLnm8I7Vl7jG1ApGSfjYKqJU</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 6→7 -->
+    <div class="level-card collapsed" id="level-6-7" data-level-id="7">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">6 → 7</span>
+        <span class="level-title-text">find — Server-Wide with stderr Suppression</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 7)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Find a file anywhere on the server owned by user <code>bandit7</code>, group <code>bandit6</code>, and exactly 33 bytes.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Ownership Flags &amp; 2&gt;/dev/null</div>
+          <div class="concept-box">
+            <code>-user bandit7</code> and <code>-group bandit6</code> filter by file ownership. Searching from <code>/</code> (root) produces hundreds of "Permission denied" errors on stderr (stream 2). Redirect them to <strong>/dev/null</strong> — Linux's black hole:<br><br>
+            <code>2&gt;/dev/null</code> — discard all error output, keeping results clean.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit6@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: P4L4vucdmLnm8I7Vl7jG1ApGSfjYKqJU</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">find</span> / <span class="t-flag">-user</span> bandit7 <span class="t-flag">-group</span> bandit6 <span class="t-flag">-size</span> 33c 2&gt;/dev/null
+<span class="t-cmd">cat</span> /var/lib/dpkg/info/bandit7.password</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">z7WtoNQU2XfjmMtWA8u5rN4vzqu4v99S</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 7→8 -->
+    <div class="level-card collapsed" id="level-7-8" data-level-id="8">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">7 → 8</span>
+        <span class="level-title-text">grep &amp; Piping</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 8)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Find the password in <code>data.txt</code> — it's on the line next to the word <code>millionth</code>.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: grep &amp; The Pipe Operator</div>
+          <div class="concept-box">
+            <strong>grep</strong> scans text for a pattern and prints matching lines. <code>grep "pattern" file</code><br><br>
+            <strong>Piping (<code>|</code>)</strong> connects the output of one command to the input of the next — one of the most fundamental Unix concepts:<br>
+            <code>command1 | command2</code><br><br>
+            <code>data.txt</code> has thousands of lines. <code>grep millionth data.txt</code> instantly finds the one line we need.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit7@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: z7WtoNQU2XfjmMtWA8u5rN4vzqu4v99S</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">grep</span> millionth data.txt</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">millionth    <span class="pass">TESKZC0XvTetK0S9xNwm25STk5iWrBvP</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 8→9 -->
+    <div class="level-card collapsed" id="level-8-9" data-level-id="9">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">8 → 9</span>
+        <span class="level-title-text">sort &amp; uniq</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 9)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Find the one line in <code>data.txt</code> that appears only once (all others are duplicated).</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: sort &amp; uniq</div>
+          <div class="concept-box">
+            <strong>sort</strong> — sorts lines alphabetically/numerically.<br>
+            <strong>uniq -u</strong> — prints only lines that appear <em>exactly once</em>.<br><br>
+            ⚠️ <strong>Critical:</strong> <code>uniq</code> only removes <em>adjacent</em> duplicates. If duplicates are scattered, they won't be caught unless sorted first. Always pipe <code>sort | uniq -u</code>.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit8@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: TESKZC0XvTetK0S9xNwm25STk5iWrBvP</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">sort</span> data.txt | <span class="t-cmd">uniq</span> <span class="t-flag">-u</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">EN632PlfYiZbn3PhVK3XOGSlNInNE00t</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 9→10 -->
+    <div class="level-card collapsed" id="level-9-10" data-level-id="10">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">9 → 10</span>
+        <span class="level-title-text">strings Command</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 10)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text"><code>data.txt</code> is binary. The password is a human-readable string preceded by several <code>=</code> signs.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: strings</div>
+          <div class="concept-box">
+            <strong>strings</strong> extracts printable character sequences from any file — even binary ones that would display as garbage. It filters out binary noise and shows text strings ≥4 chars (default). Pipe into <code>grep ==</code> to narrow to lines with equals signs.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit9@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: EN632PlfYiZbn3PhVK3XOGSlNInNE00t</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">strings</span> data.txt | <span class="t-cmd">grep</span> <span class="t-str">"=="</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">========== <span class="pass">G7w8LIi6J3kTb8A7j9LgrywtEUlyyp6s</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 10→11 -->
+    <div class="level-card collapsed" id="level-10-11" data-level-id="11">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">10 → 11</span>
+        <span class="level-title-text">Base64 Encoding</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 11)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Decode the Base64-encoded contents of <code>data.txt</code>.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Base64</div>
+          <div class="concept-box">
+            <strong>Base64</strong> is a binary-to-text encoding using 64 ASCII characters (A–Z, a–z, 0–9, +, /). It is <em>not encryption</em> — it's encoding for safe text transmission and is trivially reversible with <code>base64 -d</code>.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit10@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: G7w8LIi6J3kTb8A7j9LgrywtEUlyyp6s</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">base64</span> <span class="t-flag">-d</span> data.txt</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">The password is <span class="pass">6zPeziLdR2RKNdNYFNb6nVCKzphlxi6Yu0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 11→12 -->
+    <div class="level-card collapsed" id="level-11-12" data-level-id="12">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">11 → 12</span>
+        <span class="level-title-text">ROT13 Caesar Cipher — tr</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 12)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Decode <code>data.txt</code>, which has been encoded with ROT13.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: ROT13 &amp; tr</div>
+          <div class="concept-box">
+            <strong>ROT13</strong> replaces each letter with the one 13 positions ahead (A→N, B→O... Z→M). Since the alphabet has 26 letters, applying it twice returns the original. It's the simplest Caesar cipher.<br><br>
+            <strong>tr</strong> (translate) substitutes characters: <code>tr 'A-Za-z' 'N-ZA-Mn-za-m'</code> — maps A→N, B→O, etc. This is exactly ROT13.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit11@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: 6zPeziLdR2RKNdNYFNb6nVCKzphlxi6Yu0</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">cat</span> data.txt | <span class="t-cmd">tr</span> <span class="t-str">'A-Za-z'</span> <span class="t-str">'N-ZA-Mn-za-m'</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">The password is <span class="pass">JVNBBFSmZwKKOP0XbFXOoW8chDz5yVRv</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 12→13 -->
+    <div class="level-card collapsed" id="level-12-13" data-level-id="13">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">12 → 13</span>
+        <span class="level-title-text">Hexdumps &amp; Multi-Layer Compression</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 13)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text"><code>data.txt</code> is a hexdump of a file compressed multiple times. Reverse the hexdump and decompress layer by layer until you reach plaintext.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Hexdumps &amp; File Signatures</div>
+          <div class="concept-box">
+            A <strong>hexdump</strong> is a text representation of binary data in hex. <code>xxd -r</code> reverses it (hexdump → binary). <strong>File signatures (magic bytes)</strong> are the first few bytes identifying a file's type — used by the <code>file</code> command regardless of extension.<br><br>
+            <strong>Decompression tools:</strong> gzip (<code>gzip -d</code>), bzip2 (<code>bzip2 -d</code>), tar (<code>tar -xf</code>). After each step, run <code>file</code> on the result to determine the next format. Repeat ~7–9 times.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit12@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: JVNBBFSmZwKKOP0XbFXOoW8chDz5yVRv</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">mkdir</span> /tmp/mywork &amp;&amp; <span class="t-cmd">cp</span> data.txt /tmp/mywork/ &amp;&amp; <span class="t-cmd">cd</span> /tmp/mywork
+<span class="t-cmd">xxd</span> <span class="t-flag">-r</span> data.txt &gt; data.bin
+<span class="t-cmd">file</span> data.bin              <span class="t-cmt"># → gzip compressed</span>
+<span class="t-cmd">mv</span> data.bin data.gz &amp;&amp; <span class="t-cmd">gzip</span> <span class="t-flag">-d</span> data.gz
+<span class="t-cmd">file</span> data                  <span class="t-cmt"># → bzip2 compressed</span>
+<span class="t-cmd">mv</span> data data.bz2 &amp;&amp; <span class="t-cmd">bzip2</span> <span class="t-flag">-d</span> data.bz2
+<span class="t-cmt"># ...repeat: file → rename → decompress...</span>
+<span class="t-cmt"># Until file shows: ASCII text</span>
+<span class="t-cmd">cat</span> &lt;final_file&gt;</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">The password is <span class="pass">wbWdlBxEir4CaE8LaPhauuOo6pwRmrDw</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 13→14 -->
+    <div class="level-card collapsed" id="level-13-14" data-level-id="14">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">13 → 14</span>
+        <span class="level-title-text">SSH Private Key Authentication</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 14)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Use an SSH private key to log into <code>bandit14</code> on localhost without a password.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: SSH Key-Based Auth</div>
+          <div class="concept-box">
+            Instead of passwords, SSH can use a <strong>key pair</strong>: a private key (secret, never shared) + public key (on the server). The <code>-i</code> flag specifies the identity file (private key). <code>localhost</code> = the machine you're currently on (127.0.0.1 loopback). Once inside bandit14, passwords live in <code>/etc/bandit_pass/banditN</code>.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit13@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: wbWdlBxEir4CaE8LaPhauuOo6pwRmrDw</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">ls</span>                                        <span class="t-cmt"># shows: sshkey.private</span>
+<span class="t-cmd">ssh</span> <span class="t-flag">-i</span> sshkey.private bandit14@localhost <span class="t-flag">-p</span> 2220
+<span class="t-cmd">cat</span> /etc/bandit_pass/bandit14</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">fGrHPx402xGC7U7rXKDaxiWFTOiF0ENq</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 14→15 -->
+    <div class="level-card collapsed" id="level-14-15" data-level-id="15">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">14 → 15</span>
+        <span class="level-title-text">Netcat &amp; Localhost Communication</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 15)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Submit the current level's password to port <code>30000</code> on localhost to receive the next one.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Netcat (nc)</div>
+          <div class="concept-box">
+            <strong>Netcat (nc)</strong> — the "Swiss Army knife" of networking — opens raw TCP/UDP connections, sends/receives data manually. <code>nc hostname port</code> connects and lets you type data to send. The service at port 30000 validates your password and replies with the next.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit14@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: fGrHPx402xGC7U7rXKDaxiWFTOiF0ENq</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">nc</span> localhost 30000
+<span class="t-cmt"># Type/paste the current password then Enter:</span>
+fGrHPx402xGC7U7rXKDaxiWFTOiF0ENq</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">Correct!
+<span class="pass">jN2kgmIXJ6fShzhT2avhotn4Zcka6tnt</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 15→16 -->
+    <div class="level-card collapsed" id="level-15-16" data-level-id="16">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">15 → 16</span>
+        <span class="level-title-text">SSL/TLS — openssl s_client</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 16)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Submit the password to port <code>30001</code> using SSL/TLS encryption.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: SSL/TLS &amp; openssl s_client</div>
+          <div class="concept-box">
+            <strong>SSL/TLS</strong> encrypts network traffic. Raw <code>nc</code> can't handle the encryption handshake. <code>openssl s_client -connect host:port</code> acts like nc for encrypted connections. Add <code>-ign_eof</code> to prevent premature disconnection after sending input (fixes "HEARTBEATING" / "Read R BLOCK" issues).
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit15@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: jN2kgmIXJ6fShzhT2avhotn4Zcka6tnt</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">openssl</span> s_client <span class="t-flag">-connect</span> localhost:30001 <span class="t-flag">-ign_eof</span>
+<span class="t-cmt"># After handshake, paste current password:</span>
+jN2kgmIXJ6fShzhT2avhotn4Zcka6tnt</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">Correct!
+<span class="pass">JQttfApK4SeyHwDlI9SXGR50qclOAil1</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 16→17 -->
+    <div class="level-card collapsed" id="level-16-17" data-level-id="17">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">16 → 17</span>
+        <span class="level-title-text">Port Scanning with Nmap</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 17)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Find the one SSL-speaking port in range 31000–32000 that returns credentials when given the current password.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Nmap Port Scanning</div>
+          <div class="concept-box">
+            <strong>Nmap</strong> is the industry-standard port scanner. <code>nmap -sV -p 31000-32000 localhost</code> scans only that port range and uses <code>-sV</code> (service/version detection) to identify what's running. After finding the SSL port (typically 31790), connect with openssl — you'll receive an RSA private key instead of a text password. Save it with <code>chmod 600</code> before using.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit16@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: JQttfApK4SeyHwDlI9SXGR50qclOAil1</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">nmap</span> <span class="t-flag">-sV</span> <span class="t-flag">-p</span> 31000-32000 localhost
+<span class="t-cmd">openssl</span> s_client <span class="t-flag">-connect</span> localhost:31790 <span class="t-flag">-ign_eof</span>
+<span class="t-cmt"># Paste current password → receive RSA key</span>
+<span class="t-cmd">mkdir</span> /tmp/level16
+<span class="t-cmt"># Paste RSA key into /tmp/level16/sshkey.private</span>
+<span class="t-cmd">chmod</span> 600 /tmp/level16/sshkey.private
+<span class="t-cmd">ssh</span> <span class="t-flag">-i</span> /tmp/level16/sshkey.private bandit17@localhost <span class="t-flag">-p</span> 2220
+<span class="t-cmd">cat</span> /etc/bandit_pass/bandit17</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">VwOSWtCA7lRKkTfbr2IDh6awj9RNZM5e</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 17→18 -->
+    <div class="level-card collapsed" id="level-17-18" data-level-id="18">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">17 → 18</span>
+        <span class="level-title-text">diff — Comparing Files</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 18)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Find the one changed line between <code>passwords.old</code> and <code>passwords.new</code>. The password is the new line.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: diff</div>
+          <div class="concept-box">
+            <strong>diff file1 file2</strong> compares two files line by line. Lines prefixed with <code>&lt;</code> are from file1; <code>&gt;</code> from file2. This is fundamental to version control, patching, and forensic file comparison.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit17@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: VwOSWtCA7lRKkTfbr2IDh6awj9RNZM5e</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">diff</span> passwords.old passwords.new</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password (the &gt; line from passwords.new)</div>
+          <div class="output-block">&lt; p6ggwdNHncnmCNxuAt0KtKVq185ZU7AW
+---
+&gt; <span class="pass">hga5tuuCLF6fFzUpnagiMN8ssu9LFrdg</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 18→19 -->
+    <div class="level-card collapsed" id="level-18-19" data-level-id="19">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">18 → 19</span>
+        <span class="level-title-text">Remote SSH Command Execution</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 19)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">The <code>.bashrc</code> logs you out immediately on login. Bypass it to read <code>readme</code>.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Non-Interactive SSH</div>
+          <div class="concept-box">
+            SSH can run a single command without opening an interactive shell: <code>ssh user@host "command"</code>. The command runs, output is returned, connection closes. Since <code>.bashrc</code> only runs for interactive logins, this completely bypasses the logout trap.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Command (run from previous level or local machine)</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit18@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220 <span class="t-str">"cat readme"</span>
+<span class="t-cmt"># Password: hga5tuuCLF6fFzUpnagiMN8ssu9LFrdg</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">awhqfNnAbc1naukrpqDYcF95h7HoMTrC</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 19→20 -->
+    <div class="level-card collapsed" id="level-19-20" data-level-id="20">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">19 → 20</span>
+        <span class="level-title-text">SUID Binaries</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 20)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Use the <code>bandit20-do</code> SUID binary to read <code>bandit20</code>'s password.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: SUID (Set User ID)</div>
+          <div class="concept-box">
+            Normally a process runs with the permissions of whoever launches it. The <strong>SUID bit</strong> causes an executable to run with the permissions of its <em>owner</em> instead. In <code>ls -la</code>, you'll see an <code>s</code> where the owner's execute bit would be (<code>-rwsr-xr-x</code>). The binary <code>bandit20-do</code> is owned by bandit20 and has SUID set — run it to execute commands as bandit20.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit19@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: awhqfNnAbc1naukrpqDYcF95h7HoMTrC</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">ls</span> <span class="t-flag">-la</span>
+./bandit20-do <span class="t-cmd">cat</span> /etc/bandit_pass/bandit20</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">VxCazJaVykI6W36BkBU0mJTCM8rR95XT</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 20→21 -->
+    <div class="level-card collapsed" id="level-20-21" data-level-id="21">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">20 → 21</span>
+        <span class="level-title-text">Setuid Binary &amp; Background Processes</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 21)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Use <code>suconnect</code> — a setuid binary that connects to localhost, reads the current password, and returns the next one if correct.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Background Processes (&amp;)</div>
+          <div class="concept-box">
+            You need two things running simultaneously: a Netcat listener serving the password, and <code>suconnect</code> connecting to it. The <code>&amp;</code> operator runs a command in the background, returning control of the terminal immediately. <code>echo "pass" | nc -lp PORT &amp;</code> starts a listener in the background.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit20@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: VxCazJaVykI6W36BkBU0mJTCM8rR95XT</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">echo</span> <span class="t-str">"VxCazJaVykI6W36BkBU0mJTCM8rR95XT"</span> | <span class="t-cmd">nc</span> <span class="t-flag">-lp</span> 1234 &amp;
+./suconnect 1234</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">Read: VxCazJaVykI6W36BkBU0mJTCM8rR95XT
+Password matches, sending next password
+<span class="pass">NvEJF7oVjkddltPSrdKEFOllh9V1IBcq</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 21→22 -->
+    <div class="level-card collapsed" id="level-21-22" data-level-id="22">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">21 → 22</span>
+        <span class="level-title-text">Cron Jobs — Reading Scheduled Scripts</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 22)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Inspect a cron job running as <code>bandit22</code> to discover where it stores the password.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Cron Jobs</div>
+          <div class="concept-box">
+            <strong>Cron</strong> is the Linux task scheduler — runs commands automatically at set intervals. Configs are in <code>/etc/cron.d/</code>. By reading the cron script, you can see what file it writes to — which may be world-readable.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit21@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: NvEJF7oVjkddltPSrdKEFOllh9V1IBcq</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">cat</span> /etc/cron.d/cronjob_bandit22
+<span class="t-cmd">cat</span> /usr/bin/cronjob_bandit22.sh
+<span class="t-cmt"># Script writes password to /tmp/&lt;hash&gt; — cat that file:</span>
+<span class="t-cmd">cat</span> /tmp/t7O6lds9S0RqQh9aMcz6ShpAoZKF7fgv</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">WdDozAdTM2z9DiFEQ2mGlwngMfj4EZff</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 22→23 -->
+    <div class="level-card collapsed" id="level-22-23" data-level-id="23">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">22 → 23</span>
+        <span class="level-title-text">Cron Jobs &amp; md5sum Dynamic Filenames</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 23)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">The cron script generates its output filename dynamically via md5sum. Replicate the logic to find the file.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: md5sum</div>
+          <div class="concept-box">
+            <strong>md5sum</strong> generates a 32-character hex fingerprint of input. The script hashes a predictable string (<code>I am user bandit23</code>) to create a filename. Replicate it yourself to find where the password is stored.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit22@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: WdDozAdTM2z9DiFEQ2mGlwngMfj4EZff</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">cat</span> /usr/bin/cronjob_bandit23.sh
+<span class="t-cmt"># Replicate the hash logic for bandit23:</span>
+<span class="t-cmd">echo</span> <span class="t-str">"I am user bandit23"</span> | <span class="t-cmd">md5sum</span> | <span class="t-cmd">cut</span> <span class="t-flag">-d</span> <span class="t-str">' '</span> <span class="t-flag">-f</span> 1
+<span class="t-cmt"># → 8ca319486bfbbc3663ea0fbe81326349</span>
+<span class="t-cmd">cat</span> /tmp/8ca319486bfbbc3663ea0fbe81326349</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">QYw0Y2aiA672PsMmh9puTQuhoz8SyR2G</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 23→24 -->
+    <div class="level-card collapsed" id="level-23-24" data-level-id="24">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">23 → 24</span>
+        <span class="level-title-text">Cron Jobs — Writing Your Own Script</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 24)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">The cron job runs and deletes all scripts in <code>/var/spool/bandit24/foo</code> as bandit24. Write a script that copies the password to a place you can read it.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Writing Executable Bash Scripts</div>
+          <div class="concept-box">
+            A <strong>shebang</strong> (<code>#!/bin/bash</code>) at line 1 tells the OS which interpreter to use. Make it executable with <code>chmod +x</code>. The cron job runs as bandit24 so your script inherits those permissions — enough to read <code>/etc/bandit_pass/bandit24</code>.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit23@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: QYw0Y2aiA672PsMmh9puTQuhoz8SyR2G</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">mkdir</span> /tmp/myscript &amp;&amp; <span class="t-cmd">chmod</span> 777 /tmp/myscript
+<span class="t-cmd">cat</span> &gt; /tmp/myscript/getpass.sh <span class="t-str">&lt;&lt; 'EOF'
+#!/bin/bash
+cat /etc/bandit_pass/bandit24 &gt; /tmp/myscript/password.txt
+chmod 644 /tmp/myscript/password.txt
+EOF</span>
+<span class="t-cmd">chmod</span> +x /tmp/myscript/getpass.sh
+<span class="t-cmd">cp</span> /tmp/myscript/getpass.sh /var/spool/bandit24/foo/
+<span class="t-cmt"># Wait ~60 seconds, then:</span>
+<span class="t-cmd">cat</span> /tmp/myscript/password.txt</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">VAfGXJ1PBSsPSnvsjI8p759leLZ9GH8S</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 24→25 -->
+    <div class="level-card collapsed" id="level-24-25" data-level-id="25">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">24 → 25</span>
+        <span class="level-title-text">Brute Force — Bash &amp; Netcat</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 25)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Brute-force a 4-digit PIN. Submit password + PIN to port 30002. 10,000 combinations.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Bash Brute Force Loop</div>
+          <div class="concept-box">
+            <strong>Brute force</strong> = exhaustive trial of all inputs. A Bash <code>for</code> loop with <code>printf "%04d"</code> zero-pads numbers (0000–9999). Pipe all combinations directly into <code>nc localhost 30002</code> — it processes them in bulk and responds to the correct one.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit24@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: VAfGXJ1PBSsPSnvsjI8p759leLZ9GH8S</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">mkdir</span> /tmp/brute
+<span class="t-cmd">cat</span> &gt; /tmp/brute/brute.sh <span class="t-str">&lt;&lt; 'EOF'
+#!/bin/bash
+for i in $(seq 0 9999); do
+    echo "VAfGXJ1PBSsPSnvsjI8p759leLZ9GH8S $(printf '%04d' $i)"
+done
+EOF</span>
+<span class="t-cmd">chmod</span> +x /tmp/brute/brute.sh
+/tmp/brute/brute.sh | <span class="t-cmd">nc</span> localhost 30002</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block">Correct!
+The password of bandit25 is <span class="pass">p7TaowMYrmu23Ol8hiZh9UvD0O9hpx8d</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 25→26 -->
+    <div class="level-card collapsed" id="level-25-26" data-level-id="26">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">25 → 26</span>
+        <span class="level-title-text">Restricted Shell Escape via more &amp; vim</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 26)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text"><code>bandit26</code>'s shell is a custom script that displays text with <code>more</code> and exits. Escape to a real shell.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Escaping Restricted Environments</div>
+          <div class="concept-box">
+            Check <code>/etc/passwd</code> — bandit26 uses <code>/usr/bin/showtext</code>, not <code>/bin/bash</code>. That script uses <code>more</code> to display a file. <strong>more</strong> enters interactive paging mode only when content exceeds terminal height. Shrink your terminal to ~5 lines, then SSH in — <code>more</code> will pause. Press <code>v</code> to open vim, then escape with:<br><br>
+            <code>:set shell=/bin/bash</code><br>
+            <code>:shell</code>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit25@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: p7TaowMYrmu23Ol8hiZh9UvD0O9hpx8d</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmt"># ⚠️ SHRINK YOUR TERMINAL TO ~5 LINES FIRST</span>
+<span class="t-cmd">ssh</span> <span class="t-flag">-i</span> bandit26.sshkey bandit26@localhost <span class="t-flag">-p</span> 2220
+<span class="t-cmt"># When more pauses, press: v  (opens vim)</span>
+<span class="t-cmt"># In vim type:</span>
+:set shell=/bin/bash
+:shell
+<span class="t-cmt"># Now you have a bash shell as bandit26:</span>
+<span class="t-cmd">cat</span> /etc/bandit_pass/bandit26</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">c7GvcKlw9mC7aUQápRqEREKuEgbntAWo</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 26→27 -->
+    <div class="level-card collapsed" id="level-26-27" data-level-id="27">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">26 → 27</span>
+        <span class="level-title-text">SUID Binary Inside Restricted Shell</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 27)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">From bandit26's shell (obtained in the previous level), use the SUID binary <code>bandit27-do</code>.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Chaining Exploits</div>
+          <div class="concept-box">
+            This level chains directly from 25→26. You must still be in the vim-escaped bash shell. Once there, <code>bandit27-do</code> is a SUID binary owned by bandit27 — exactly like Level 19, it lets you run commands as bandit27.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands (from bandit26 shell)</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">ls</span> <span class="t-flag">-la</span>
+./bandit27-do <span class="t-cmd">cat</span> /etc/bandit_pass/bandit27</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">YnQpBuifNMas1hcUFk70ZmqkhUU2EuaS</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 27→28 -->
+    <div class="level-card collapsed" id="level-27-28" data-level-id="28">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">27 → 28</span>
+        <span class="level-title-text">Git — Clone a Repository</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 28)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Clone a Git repository and find the password inside it.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: git clone</div>
+          <div class="concept-box">
+            <strong>Git</strong> is the world's most-used version control system. <code>git clone url</code> downloads a full copy of a remote repository. Work in <code>/tmp</code> since the home directory is read-only for your user.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit27@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: YnQpBuifNMas1hcUFk70ZmqkhUU2EuaS</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">mkdir</span> /tmp/gitwork &amp;&amp; <span class="t-cmd">cd</span> /tmp/gitwork
+<span class="t-cmd">git</span> clone ssh://bandit27-git@localhost:2220/home/bandit27-git/repo
+<span class="t-cmd">cd</span> repo &amp;&amp; <span class="t-cmd">cat</span> README</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">AVanL161y9rsbcJIsFHuw35rjaOM19nR</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 28→29 -->
+    <div class="level-card collapsed" id="level-28-29" data-level-id="29">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">28 → 29</span>
+        <span class="level-title-text">Git — Log &amp; Commit History</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 29)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">The README shows a redacted password. Recover it from Git's commit history.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: git log &amp; git show</div>
+          <div class="concept-box">
+            Every commit is permanently stored in Git history. Developers who "delete" sensitive data with a follow-up commit leave it permanently recoverable — a critical real-world security lesson. <code>git log --oneline</code> shows compact history; <code>git show &lt;hash&gt;</code> shows a commit's diff.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit28@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: AVanL161y9rsbcJIsFHuw35rjaOM19nR</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">mkdir</span> /tmp/git28 &amp;&amp; <span class="t-cmd">cd</span> /tmp/git28
+<span class="t-cmd">git</span> clone ssh://bandit28-git@localhost:2220/home/bandit28-git/repo
+<span class="t-cmd">cd</span> repo
+<span class="t-cmd">git</span> log <span class="t-flag">--oneline</span>
+<span class="t-cmd">git</span> show &lt;earlier-commit-hash&gt;</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">tQKvmcwNYcFS6vmPHIUSI3ShmsrQZK8S</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 29→30 -->
+    <div class="level-card collapsed" id="level-29-30" data-level-id="30">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">29 → 30</span>
+        <span class="level-title-text">Git — Branches</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 30)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">The main branch has no password. Check other branches.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Git Branches</div>
+          <div class="concept-box">
+            A <strong>branch</strong> is an independent line of development. <code>git branch -a</code> lists all branches including remote ones. <code>git checkout &lt;branch&gt;</code> switches to it. Developers frequently keep sensitive info in non-main branches like <code>dev</code> or <code>staging</code>.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit29@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: tQKvmcwNYcFS6vmPHIUSI3ShmsrQZK8S</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">mkdir</span> /tmp/git29 &amp;&amp; <span class="t-cmd">cd</span> /tmp/git29
+<span class="t-cmd">git</span> clone ssh://bandit29-git@localhost:2220/home/bandit29-git/repo
+<span class="t-cmd">cd</span> repo
+<span class="t-cmd">git</span> branch <span class="t-flag">-a</span>
+<span class="t-cmd">git</span> checkout dev
+<span class="t-cmd">cat</span> README.md</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">xbhV3HpNGlTIdnjUrdAlPzc2L6y9EOnS</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 30→31 -->
+    <div class="level-card collapsed" id="level-30-31" data-level-id="31">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">30 → 31</span>
+        <span class="level-title-text">Git — Tags</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 31)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">The password is stored in a Git tag.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Git Tags</div>
+          <div class="concept-box">
+            <strong>Tags</strong> mark specific commits (e.g., <code>v1.0</code>, <code>release-2024</code>). Unlike branches they don't move. <code>git tag</code> lists all tags; <code>git show &lt;tagname&gt;</code> reveals what a tag points to, including any message or content.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit30@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: xbhV3HpNGlTIdnjUrdAlPzc2L6y9EOnS</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">mkdir</span> /tmp/git30 &amp;&amp; <span class="t-cmd">cd</span> /tmp/git30
+<span class="t-cmd">git</span> clone ssh://bandit30-git@localhost:2220/home/bandit30-git/repo
+<span class="t-cmd">cd</span> repo
+<span class="t-cmd">git</span> tag
+<span class="t-cmd">git</span> show secret</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">OoffzGDlzhAlerFJ2cAiz1D41JW1Mhmt</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 31→32 -->
+    <div class="level-card collapsed" id="level-31-32" data-level-id="32">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">31 → 32</span>
+        <span class="level-title-text">Git — Push, .gitignore</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 32)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">Push a file named <code>key.txt</code> with content <code>May I come in?</code> to the remote repository's master branch.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: git add / commit / push &amp; .gitignore</div>
+          <div class="concept-box">
+            <code>git add</code> stages files, <code>git commit</code> saves a snapshot, <code>git push</code> uploads to remote. <strong>.gitignore</strong> lists file patterns Git should skip. This repo ignores <code>*.txt</code> — use <code>git add -f</code> to force-add despite the ignore rule.
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit31@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: OoffzGDlzhAlerFJ2cAiz1D41JW1Mhmt</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">mkdir</span> /tmp/git31 &amp;&amp; <span class="t-cmd">cd</span> /tmp/git31
+<span class="t-cmd">git</span> clone ssh://bandit31-git@localhost:2220/home/bandit31-git/repo
+<span class="t-cmd">cd</span> repo
+<span class="t-cmd">echo</span> <span class="t-str">"May I come in?"</span> &gt; key.txt
+<span class="t-cmd">git</span> add <span class="t-flag">-f</span> key.txt
+<span class="t-cmd">git</span> commit <span class="t-flag">-m</span> <span class="t-str">"Add key.txt"</span>
+<span class="t-cmd">git</span> push origin master</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password (from server response)</div>
+          <div class="output-block">remote: Well done! Here is the password for the next level:
+remote: <span class="pass">rmCBvG56y58BXzv98yZGdO7ATVL5dW8y</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 32→33 -->
+    <div class="level-card collapsed" id="level-32-33" data-level-id="33">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge">32 → 33</span>
+        <span class="level-title-text">Shell Variables &amp; Uppercase Shell Escape</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 33)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label objective">Objective</div>
+          <p class="objective-text">The "UPPERCASE SHELL" converts every command you type to uppercase, making all commands fail. Escape it.</p>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label concept">Concept: Shell Special Variable $0</div>
+          <div class="concept-box">
+            <strong>$0</strong> is a special shell variable holding the name/path of the current shell or script. Typing <code>$0</code> spawns a new shell instance — and since <code>$0</code> is a <em>variable expansion</em>, not a typed command, it is <strong>not uppercased</strong>. This drops you into a normal shell with the permissions of the SUID binary owner (bandit33).
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit32@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: rmCBvG56y58BXzv98yZGdO7ATVL5dW8y</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmt"># In the UPPERCASE SHELL, type:</span>
+$0
+<span class="t-cmt"># Now you have a normal shell — read the password:</span>
+<span class="t-cmd">cat</span> /etc/bandit_pass/bandit33</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Password</div>
+          <div class="output-block"><span class="pass">odHo63fHiFqcWWJG9rLiLDtbk06ypzx1</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL 33 (WIN) -->
+    <div class="level-card collapsed" id="level-33" data-level-id="34">
+      <div class="level-card-header" onclick="toggleLevel(this)">
+        <span class="level-badge" style="background:var(--yellow); color:#000;">Level 33</span>
+        <span class="level-title-text">🎉 You Win!</span>
+        <div class="level-header-right">
+          <button class="complete-btn" onclick="markComplete(event, 34)">Mark Complete</button>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="level-card-body">
+        <div class="sub-section">
+          <div class="sub-label connection">Connection</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre>ssh bandit33@bandit.labs.overthewire.org <span class="t-flag">-p</span> 2220  <span class="t-cmt"># Password: odHo63fHiFqcWWJG9rLiLDtbk06ypzx1</span></pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label commands">Commands</div>
+          <div class="code-wrap">
+            <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+            <pre><span class="t-cmd">cat</span> README.txt</pre>
+          </div>
+        </div>
+        <div class="sub-section">
+          <div class="sub-label output">Output</div>
+          <div class="output-block" style="border-color: rgba(255,230,0,0.3); color: var(--yellow);">Congratulations on solving the last level of this game!
+
+At this moment, there are no more levels to play in this game.
+Keep an eye out for an announcement on our communication channels.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PITFALLS ── -->
+    <section class="section-block" id="pitfalls" style="margin-top:40px">
+      <h2 class="section-title">Common Pitfalls &amp; Troubleshooting</h2>
+      <div class="pitfall-grid">
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">01</span><span class="pitfall-title">Dash-Named Files</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> <code>cat -</code> reads from stdin forever. <strong>Fix:</strong> Use <code>cat ./-</code> or <code>cat &lt; -</code>. Always prefix ambiguous filenames with <code>./</code>.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">02</span><span class="pitfall-title">Spaces in Filenames</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> <code>cat spaces in this filename</code> gives 4 "file not found" errors. <strong>Fix:</strong> Quote it — <code>cat 'spaces in this filename'</code> — or use Tab completion.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">03</span><span class="pitfall-title">Hidden Files Not Appearing</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> <code>ls</code> shows an empty directory but you know a file exists. <strong>Fix:</strong> Use <code>ls -la</code> to reveal files starting with <code>.</code></div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">04</span><span class="pitfall-title">SSH Key Permissions Too Open</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> SSH refuses the key: <code>"Permissions 0644 are too open"</code>. <strong>Fix:</strong> <code>chmod 600 keyfile</code> — SSH requires owner-read-only on private keys.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">05</span><span class="pitfall-title">Permission Denied Flooding find</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> <code>find /</code> drowns your results in "Permission denied." <strong>Fix:</strong> Append <code>2&gt;/dev/null</code> to redirect stderr to the void.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">06</span><span class="pitfall-title">uniq Missing Duplicates</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> <code>uniq</code> doesn't seem to work. <strong>Fix:</strong> <code>uniq</code> only removes <em>adjacent</em> duplicates. Always <code>sort</code> first: <code>sort file | uniq -u</code>.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">07</span><span class="pitfall-title">Level 12 Decompression Seems Endless</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> You keep decompressing and it never becomes readable. <strong>Fix:</strong> After every step, always run <code>file &lt;output&gt;</code>. The chain is 7–9 layers deep — stay methodical, rename with correct extension each time.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">08</span><span class="pitfall-title">nc Disconnects Immediately</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> Netcat closes before you can type. <strong>Fix:</strong> Pipe the password directly: <code>echo "password" | nc localhost 30000</code></div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">09</span><span class="pitfall-title">more Won't Enter Interactive Mode (Level 25→26)</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> Text scrolls past and the connection closes. <strong>Fix:</strong> Make your terminal window <strong>very small (5–7 lines)</strong> <em>before</em> running the SSH command. <code>more</code> only paginates when content exceeds visible terminal height.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">10</span><span class="pitfall-title">Losing Your Passwords</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> New session, can't remember where you were. <strong>Fix:</strong> Keep a local notes file. You can always SSH directly to any level if you have its password.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">11</span><span class="pitfall-title">Relative vs. Absolute Paths</span></div>
+          <div class="pitfall-body"><strong>Relative:</strong> relative to current dir — <code>./file</code>, <code>../dir/file</code>. <strong>Absolute:</strong> from filesystem root — <code>/etc/bandit_pass/bandit14</code>. When in doubt, use absolute paths to avoid "file not found" errors.</div>
+        </div>
+
+        <div class="pitfall-card">
+          <div class="pitfall-header"><span class="pitfall-num">12</span><span class="pitfall-title">Git Clone Password Confusion</span></div>
+          <div class="pitfall-body"><strong>Problem:</strong> <code>git clone</code> asks for a password and you're unsure which one. <strong>Fix:</strong> Use the <em>current level user's</em> password (e.g., <code>bandit27-git</code> uses bandit27's password).</div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── NEXT STEPS ── -->
+    <section class="section-block" id="nextsteps">
+      <h2 class="section-title">Conclusion &amp; Next Steps</h2>
+      <p>Completing Bandit means you've built a genuine foundation in Linux CLI skills, file system navigation, networking, privilege escalation concepts, and Git — the exact skills expected of security analysts, penetration testers, and DevSecOps engineers.</p>
+      <table class="next-table" style="margin-top:20px">
+        <thead>
+          <tr><th>Wargame</th><th>Difficulty</th><th>Focus Area</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="https://overthewire.org/wargames/leviathan/" target="_blank">Leviathan</a></td>
+            <td><span class="diff-beg">Beginner</span></td>
+            <td>SUID binaries, ltrace, privilege escalation</td>
+          </tr>
+          <tr>
+            <td><a href="https://overthewire.org/wargames/natas/" target="_blank">Natas</a></td>
+            <td><span class="diff-beg">Beginner–Int</span></td>
+            <td>Web security: XSS, SQLi, path traversal, PHP — maps to CEH OWASP domains</td>
+          </tr>
+          <tr>
+            <td><a href="https://overthewire.org/wargames/krypton/" target="_blank">Krypton</a></td>
+            <td><span class="diff-beg">Beginner–Int</span></td>
+            <td>Classical cryptography &amp; ciphers</td>
+          </tr>
+          <tr>
+            <td><a href="https://overthewire.org/wargames/narnia/" target="_blank">Narnia</a></td>
+            <td><span class="diff-int">Intermediate</span></td>
+            <td>C exploitation: buffer overflows, format strings</td>
+          </tr>
+          <tr>
+            <td><a href="https://www.hackthebox.com/" target="_blank">HackTheBox: Starting Point</a></td>
+            <td><span class="diff-int">Beginner–Int</span></td>
+            <td>Real machine pentesting with guided paths</td>
+          </tr>
+          <tr>
+            <td><a href="https://tryhackme.com/" target="_blank">TryHackMe: Pre-Security</a></td>
+            <td><span class="diff-beg">Beginner</span></td>
+            <td>Structured, guided security learning paths</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="tip-box" style="margin-top:16px">
+        💡 <strong>For CEH prep:</strong> Natas directly reinforces OWASP Top 10 web vulnerabilities. Leviathan and Narnia reinforce binary exploitation concepts. Both map to CEH exam domains.
+      </div>
+    </section>
+
+  </div><!-- /content-area -->
+
+  <footer class="site-footer">
+    <span>OverTheWire: Bandit Walkthrough</span>
+    <span>Last verified: <span>April 2026</span></span>
+  </footer>
+
+</div><!-- /main -->
+
+<script>
+  // ─── STATE ───────────────────────────────────────────────
+  const TOTAL = 35;
+  let completed = new Set(JSON.parse(localStorage.getItem('bandit-completed') || '[]'));
+
+  function saveState() {
+    localStorage.setItem('bandit-completed', JSON.stringify([...completed]));
+  }
+
+  // ─── PROGRESS ────────────────────────────────────────────
+  function updateProgress() {
+    const count = completed.size;
+    const pct = Math.round((count / TOTAL) * 100);
+    document.getElementById('progress-count').textContent = count + ' / ' + TOTAL;
+    document.getElementById('progress-bar').style.width = pct + '%';
+
+    // Update sidebar nav items
+    document.querySelectorAll('.nav-item[data-level]').forEach(item => {
+      const lvl = parseInt(item.dataset.level);
+      item.classList.toggle('completed', completed.has(lvl));
+    });
+
+    // Update level cards
+    document.querySelectorAll('.level-card[data-level-id]').forEach(card => {
+      const lvl = parseInt(card.dataset.levelId);
+      const isDone = completed.has(lvl);
+      card.classList.toggle('completed', isDone);
+      const btn = card.querySelector('.complete-btn');
+      if (btn) btn.textContent = isDone ? '✓ Completed' : 'Mark Complete';
+    });
+  }
+
+  // ─── MARK COMPLETE ────────────────────────────────────────
+  function markComplete(e, levelId) {
+    e.stopPropagation();
+    if (completed.has(levelId)) {
+      completed.delete(levelId);
+    } else {
+      completed.add(levelId);
+    }
+    saveState();
+    updateProgress();
+  }
+
+  function resetProgress() {
+    if (confirm('Reset all progress?')) {
+      completed.clear();
+      saveState();
+      updateProgress();
+    }
+  }
+
+  // ─── COLLAPSE / EXPAND ───────────────────────────────────
+  function toggleLevel(header) {
+    const card = header.closest('.level-card');
+    card.classList.toggle('collapsed');
+  }
+
+  function expandAll() {
+    document.querySelectorAll('.level-card').forEach(c => c.classList.remove('collapsed'));
+  }
+
+  function collapseAll() {
+    document.querySelectorAll('.level-card').forEach(c => c.classList.add('collapsed'));
+  }
+
+  // ─── COPY TO CLIPBOARD ───────────────────────────────────
+  function copyCode(btn) {
+    const pre = btn.closest('.code-wrap').querySelector('pre');
+    const text = pre.innerText || pre.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ Copied';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+
+  // ─── ACTIVE NAV HIGHLIGHT ────────────────────────────────
+  const sections = document.querySelectorAll('[id]');
+  const navLinks = document.querySelectorAll('.nav-item');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navLinks.forEach(link => {
+          link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+        });
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+
+  // ─── INIT ────────────────────────────────────────────────
+  updateProgress();
+</script>
+</body>
+</html>
